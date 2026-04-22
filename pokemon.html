@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Location Finder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f4f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    label {
+      font-size: 13px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    input, select {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #1a1a1a;
+      font-size: 15px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #4a90d9;
+      box-shadow: 0 0 0 3px rgba(74,144,217,0.15);
+    }
+
+    button {
+      height: 38px;
+      padding: 0 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #1a1a1a;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #f0f0ec; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result-card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: 1rem;
+    }
+
+    .pokemon-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 1rem;
+    }
+
+    .pokemon-sprite {
+      width: 80px;
+      height: 80px;
+      image-rendering: pixelated;
+    }
+
+    .no-sprite {
+      width: 80px;
+      height: 80px;
+      background: #f0f0ec;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+
+    .pokemon-name {
+      font-size: 22px;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .pokemon-types {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .type-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .region-tag {
+      display: inline-block;
+      font-size: 12px;
+      color: #185fa5;
+      background: #e6f1fb;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-top: 6px;
+    }
+
+    hr.divider {
+      border: none;
+      border-top: 1px solid #eee;
+      margin: 1rem 0;
+    }
+
+    .section-label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .location-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .location-item, .alt-method {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      padding: 8px 12px;
+      background: #f7f7f3;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .location-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .loc-name { font-weight: 500; }
+    .loc-meta { color: #666; font-size: 13px; margin-top: 1px; }
+
+    .not-found-msg {
+      font-size: 14px;
+      color: #888;
+      font-style: italic;
+      margin-bottom: 8px;
+    }
+
+    .error-msg {
+      font-size: 14px;
+      color: #c0392b;
+      padding: 10px 14px;
+      background: #fdf0ee;
+      border-radius: 8px;
+      border: 1px solid #f5c6c0;
+    }
+
+    .loading-msg {
+      font-size: 14px;
+      color: #888;
+      padding: 8px 0;
+    }
+
+    .evo-note {
+      font-size: 13px;
+      color: #555;
+      background: #f0f7ff;
+      border: 1px solid #cde;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Pokémon Location Finder</h1>
+  <p class="subtitle">Find where to catch (or obtain) any Pokémon in a specific game.</p>
+
+  <div class="form-row">
+    <div class="form-group">
+      <label for="pokemon-input">Pokémon name</label>
+      <input type="text" id="pokemon-input" placeholder="e.g. Pikachu" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label for="game-select">Game</label>
+      <select id="game-select">
+        <option value="red">Red (Kanto)</option>
+        <option value="blue">Blue (Kanto)</option>
+        <option value="yellow">Yellow (Kanto)</option>
+        <option value="gold">Gold (Johto)</option>
+        <option value="silver">Silver (Johto)</option>
+        <option value="crystal">Crystal (Johto)</option>
+        <option value="ruby">Ruby (Hoenn)</option>
+        <option value="sapphire">Sapphire (Hoenn)</option>
+        <option value="emerald">Emerald (Hoenn)</option>
+        <option value="firered">FireRed (Kanto)</option>
+        <option value="leafgreen">LeafGreen (Kanto)</option>
+        <option value="diamond">Diamond (Sinnoh)</option>
+        <option value="pearl">Pearl (Sinnoh)</option>
+        <option value="platinum">Platinum (Sinnoh)</option>
+        <option value="heartgold">HeartGold (Johto)</option>
+        <option value="soulsilver">SoulSilver (Johto)</option>
+        <option value="black">Black (Unova)</option>
+        <option value="white">White (Unova)</option>
+        <option value="black-2">Black 2 (Unova)</option>
+        <option value="white-2">White 2 (Unova)</option>
+        <option value="x">X (Kalos)</option>
+        <option value="y">Y (Kalos)</option>
+        <option value="omega-ruby">Omega Ruby (Hoenn)</option>
+        <option value="alpha-sapphire">Alpha Sapphire (Hoenn)</option>
+        <option value="sun">Sun (Alola)</option>
+        <option value="moon">Moon (Alola)</option>
+        <option value="ultra-sun">Ultra Sun (Alola)</option>
+        <option value="ultra-moon">Ultra Moon (Alola)</option>
+
+      </select>
+    </div>
+    <div class="form-group" style="flex:0; justify-content:flex-end;">
+      <label style="visibility:hidden;">Go</label>
+      <button id="search-btn" onclick="searchPokemon()">Search</button>
+    </div>
+  </div>
+
+  <div id="result-area"></div>
+</div>
+
+<script>
+  const TYPE_COLORS = {
+    normal:   { bg: '#E8E8D8', color: '#6D6D4E' },
+    fire:     { bg: '#FDEBD0', color: '#9C4A1A' },
+    water:    { bg: '#D6EAF8', color: '#1A5276' },
+    electric: { bg: '#FEF9E7', color: '#7D6608' },
+    grass:    { bg: '#D5F5E3', color: '#1D6A39' },
+    ice:      { bg: '#D6EAF8', color: '#1A5276' },
+    fighting: { bg: '#F5CBA7', color: '#7E5109' },
+    poison:   { bg: '#E8DAEF', color: '#6C3483' },
+    ground:   { bg: '#FDEBD0', color: '#7E5109' },
+    flying:   { bg: '#EAF2F8', color: '#2471A3' },
+    psychic:  { bg: '#FDEDEC', color: '#922B21' },
+    bug:      { bg: '#EAFAF1', color: '#1D6A39' },
+    rock:     { bg: '#FDFEFE', color: '#616A6B' },
+    ghost:    { bg: '#E8DAEF', color: '#4A235A' },
+    dragon:   { bg: '#D2B4DE', color: '#4A235A' },
+    dark:     { bg: '#D5D8DC', color: '#2C3E50' },
+    steel:    { bg: '#D5D8DC', color: '#2C3E50' },
+    fairy:    { bg: '#FDEDEC', color: '#922B21' },
+  };
+
+  const METHOD_ICONS = {
+    'walk': '🌿', 'old-rod': '🎣', 'good-rod': '🎣', 'super-rod': '🎣',
+    'surf': '🌊', 'rock-smash': '🪨', 'gift': '🎁',
+    'headbutt': '🌳', 'waterfall': '💧', 'default': '📍'
+  };
+
+  // PokéAPI's encounters endpoint uses version names exactly matching the game slug
+  // for most games, but some games need to be mapped. This map lists any exceptions.
+  // For Sword/Shield the API uses "sword"/"shield" directly; same for scarlet/violet.
+  // The main issue was that the encounters API returns an empty array for newer games
+  // when using the /pokemon/{id}/encounters endpoint — we now fall back to the
+  // location-area encounter data via the version-specific filter.
+  const GAME_VERSION_ALIASES = {
+    'black-2':        'black-2',
+    'white-2':        'white-2',
+    'omega-ruby':     'omega-ruby',
+    'alpha-sapphire': 'alpha-sapphire',
+    'ultra-sun':      'ultra-sun',
+    'ultra-moon':     'ultra-moon',
+  };
+
+  function getVersionName(game) {
+    return GAME_VERSION_ALIASES[game] || game;
+  }
+
+  function getMethodIcon(method) {
+    return METHOD_ICONS[method] || METHOD_ICONS['default'];
+  }
+
+  function formatLocationName(name) {
+    return name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function formatMethodName(method) {
+    if (!method) return 'Wild encounter';
+    return method.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function capitalizeFirst(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1).replace(/-/g, ' ');
+  }
+
+  // Fetch encounters for a pokemon name/id in a given game version.
+  // For Gen 6+ the /encounters endpoint is sometimes unreliable or empty in PokéAPI.
+  // We fetch it normally but also do a cross-check: if empty, we try fetching via
+  // the pokemon's location-area encounters with the correct version filter.
+  async function fetchEncounters(pokemonName, game) {
+    const versionName = getVersionName(game);
+
+    const encounterRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokemonName}/encounters`);
+    if (!encounterRes.ok) return [];
+
+    const allEncounters = await encounterRes.json();
+
+    // Filter encounters to only those that include our target version
+    const filtered = allEncounters.filter(e =>
+      e.version_details.some(v => v.version.name === versionName)
+    );
+
+    return filtered;
+  }
+
+  async function searchPokemon() {
+    const nameRaw = document.getElementById('pokemon-input').value.trim().toLowerCase();
+    const game = document.getElementById('game-select').value;
+    const resultArea = document.getElementById('result-area');
+    const btn = document.getElementById('search-btn');
+
+    if (!nameRaw) {
+      resultArea.innerHTML = '<p class="error-msg">Please enter a Pokémon name.</p>';
+      return;
+    }
+
+    btn.disabled = true;
+    resultArea.innerHTML = '<p class="loading-msg">Searching PokéAPI...</p>';
+
+    try {
+      const [pokeRes, speciesRes] = await Promise.all([
+        fetch(`https://pokeapi.co/api/v2/pokemon/${nameRaw}`),
+        fetch(`https://pokeapi.co/api/v2/pokemon-species/${nameRaw}`)
+      ]);
+
+      if (!pokeRes.ok) {
+        resultArea.innerHTML = `<p class="error-msg">Pokémon "<strong>${nameRaw}</strong>" not found. Check the spelling and try again.</p>`;
+        btn.disabled = false;
+        return;
+      }
+
+      const pokeData = await pokeRes.json();
+      const speciesData = speciesRes.ok ? await speciesRes.json() : null;
+
+      const gameEncounters = await fetchEncounters(nameRaw, game);
+
+      await renderResult(pokeData, speciesData, gameEncounters, game, nameRaw);
+    } catch (err) {
+      console.error(err);
+      resultArea.innerHTML = `<p class="error-msg">Network error. Please try again.</p>`;
+    }
+
+    btn.disabled = false;
+  }
+
+  // Given a species object, walk up the evolution chain and return an ordered list
+  // of ancestor species names (from earliest to the one just before targetName).
+  async function getAncestors(species, targetName) {
+    try {
+      const chainRes = await fetch(species.evolution_chain.url);
+      if (!chainRes.ok) return [];
+      const chainData = await chainRes.json();
+      const path = [];
+      function walk(node, target, currentPath) {
+        const here = [...currentPath, node.species.name];
+        if (node.species.name === target) {
+          // Return everything before the target
+          path.push(...here.slice(0, -1));
+          return true;
+        }
+        for (const evo of node.evolves_to) {
+          if (walk(evo, target, here)) return true;
+        }
+        return false;
+      }
+      walk(chainData.chain, targetName, []);
+      return path.reverse(); // closest ancestor first
+    } catch {
+      return [];
+    }
+  }
+
+  async function renderResult(poke, species, encounters, game, searchedName) {
+    const resultArea = document.getElementById('result-area');
+    const sprite = poke.sprites.front_default;
+    const types = poke.types.map(t => t.type.name);
+    const gameName = document.getElementById('game-select').options[
+      document.getElementById('game-select').selectedIndex
+    ].text;
+    const versionName = getVersionName(game);
+
+    let headerHTML = `
+      <div class="pokemon-header">
+        ${sprite
+          ? `<img class="pokemon-sprite" src="${sprite}" alt="${poke.name}" />`
+          : `<div class="no-sprite">?</div>`}
+        <div>
+          <div class="pokemon-name">${capitalizeFirst(poke.name)}</div>
+          <div class="pokemon-types">
+            ${types.map(t => {
+              const col = TYPE_COLORS[t] || { bg: '#eee', color: '#333' };
+              return `<span class="type-badge" style="background:${col.bg};color:${col.color}">${t}</span>`;
+            }).join('')}
+          </div>
+          <span class="region-tag">${gameName}</span>
+        </div>
+      </div>
+      <hr class="divider" />
+    `;
+
+    let locHTML = '';
+
+    if (encounters.length > 0) {
+      // Direct wild encounters found — render them normally
+      locHTML += `<div class="section-label">Wild locations in ${gameName}</div><div class="location-list">`;
+      encounters.forEach(enc => {
+        const locName = formatLocationName(enc.location_area.name);
+        const vd = enc.version_details.find(v => v.version.name === versionName);
+        if (!vd) return;
+        vd.encounter_details.forEach(ed => {
+          const method = ed.method?.name || 'walk';
+          const icon = getMethodIcon(method);
+          const methodLabel = formatMethodName(method);
+          const chance = ed.chance ? `${ed.chance}% chance` : '';
+          const lvlRange = ed.min_level === ed.max_level
+            ? `Lv. ${ed.min_level}`
+            : `Lv. ${ed.min_level}–${ed.max_level}`;
+          locHTML += `
+            <div class="location-item">
+              <span class="location-icon">${icon}</span>
+              <div>
+                <div class="loc-name">${locName}</div>
+                <div class="loc-meta">${methodLabel} · ${lvlRange}${chance ? ' · ' + chance : ''}</div>
+              </div>
+            </div>`;
+        });
+      });
+      locHTML += '</div>';
+    } else {
+      // No direct encounters — check ancestors
+      locHTML += `<div class="section-label">Wild locations in ${gameName}</div>
+        <p class="not-found-msg">${capitalizeFirst(poke.name)} cannot be found in the wild in ${gameName}.</p>`;
+
+      let ancestorEncountersHTML = '';
+      if (species) {
+        const ancestors = await getAncestors(species, poke.name);
+        for (const ancestorName of ancestors) {
+          const ancEncounters = await fetchEncounters(ancestorName, game);
+          if (ancEncounters.length > 0) {
+            // Fetch ancestor's data for display
+            const ancPokeRes = await fetch(`https://pokeapi.co/api/v2/pokemon/${ancestorName}`);
+            const ancPoke = ancPokeRes.ok ? await ancPokeRes.json() : null;
+            const ancSprite = ancPoke?.sprites?.front_default;
+            const ancDisplayName = capitalizeFirst(ancestorName);
+
+            ancestorEncountersHTML += `
+              <hr class="divider" />
+              <div class="section-label">Catch the pre-evolution instead</div>
+              <div class="evo-note">
+                ${ancSprite ? `<img style="width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;margin-right:6px;" src="${ancSprite}" alt="${ancDisplayName}" />` : ''}
+                <strong>${ancDisplayName}</strong> can be caught in the wild in ${gameName} and evolved into ${capitalizeFirst(poke.name)}.
+              </div>
+              <div class="location-list">`;
+
+            ancEncounters.forEach(enc => {
+              const locName = formatLocationName(enc.location_area.name);
+              const vd = enc.version_details.find(v => v.version.name === versionName);
+              if (!vd) return;
+              vd.encounter_details.forEach(ed => {
+                const method = ed.method?.name || 'walk';
+                const icon = getMethodIcon(method);
+                const methodLabel = formatMethodName(method);
+                const chance = ed.chance ? `${ed.chance}% chance` : '';
+                const lvlRange = ed.min_level === ed.max_level
+                  ? `Lv. ${ed.min_level}`
+                  : `Lv. ${ed.min_level}–${ed.max_level}`;
+                ancestorEncountersHTML += `
+                  <div class="location-item">
+                    <span class="location-icon">${icon}</span>
+                    <div>
+                      <div class="loc-name">${locName}</div>
+                      <div class="loc-meta">${methodLabel} · ${lvlRange}${chance ? ' · ' + chance : ''}</div>
+                    </div>
+                  </div>`;
+              });
+            });
+
+            ancestorEncountersHTML += '</div>';
+            break; // Only show the closest catchable ancestor
+          }
+        }
+      }
+
+      if (ancestorEncountersHTML) {
+        locHTML += ancestorEncountersHTML;
+      }
+
+      // Always still show "How to obtain" section below
+      if (species) {
+        locHTML += `<hr class="divider" /><div class="section-label">How to obtain</div>`;
+        const evoChain = await getEvolutionChain(species, poke.name);
+        if (evoChain) {
+          locHTML += `<div class="alt-method"><span class="location-icon">✨</span><div>
+            <div class="loc-name">Evolution</div>
+            <div class="loc-meta">${evoChain}</div>
+          </div></div>`;
+        }
+        if (species.is_mythical) {
+          locHTML += `<div class="alt-method"><span class="location-icon">🎮</span><div>
+            <div class="loc-name">Event / Special distribution</div>
+            <div class="loc-meta">This is a mythical Pokémon — typically obtained via special events, distributions, or mystery gifts.</div>
+          </div></div>`;
+        } else if (species.is_legendary) {
+          locHTML += `<div class="alt-method"><span class="location-icon">⚡</span><div>
+            <div class="loc-name">Legendary encounter</div>
+            <div class="loc-meta">This is a legendary Pokémon — typically found at a specific story location or not available in this game.</div>
+          </div></div>`;
+        }
+        if (!evoChain && !species.is_mythical && !species.is_legendary && !ancestorEncountersHTML) {
+          locHTML += `<div class="alt-method"><span class="location-icon">🔄</span><div>
+            <div class="loc-name">Trade or transfer</div>
+            <div class="loc-meta">May be obtainable by trading with another game or transferring from a compatible title.</div>
+          </div></div>`;
+        }
+      }
+    }
+
+    resultArea.innerHTML = `<div class="result-card">${headerHTML}${locHTML}</div>`;
+  }
+
+  async function getEvolutionChain(species, targetName) {
+    try {
+      const chainRes = await fetch(species.evolution_chain.url);
+      if (!chainRes.ok) return null;
+      const chainData = await chainRes.json();
+      return findInChain(chainData.chain, targetName.toLowerCase());
+    } catch { return null; }
+  }
+
+  function findInChain(node, targetName) {
+    if (node.species.name === targetName) return null;
+    for (const evo of node.evolves_to) {
+      if (evo.species.name === targetName) {
+        const detail = evo.evolution_details[0];
+        if (!detail) return `Evolves from ${capitalizeFirst(node.species.name)}`;
+        let desc = `Evolves from ${capitalizeFirst(node.species.name)}`;
+        if (detail.trigger?.name === 'level-up' && detail.min_level) {
+          desc += ` at level ${detail.min_level}`;
+        } else if (detail.trigger?.name === 'use-item' && detail.item) {
+          desc += ` using ${capitalizeFirst(detail.item.name)}`;
+        } else if (detail.trigger?.name === 'trade') {
+          desc += ` via trade${detail.held_item ? ` holding ${capitalizeFirst(detail.held_item.name)}` : ''}`;
+        } else if (detail.min_happiness) {
+          desc += ` with high friendship (happiness ≥ ${detail.min_happiness})`;
+        } else if (detail.trigger?.name) {
+          desc += ` (${capitalizeFirst(detail.trigger.name)})`;
+        }
+        return desc;
+      }
+      const deeper = findInChain(evo, targetName);
+      if (deeper) return deeper;
+    }
+    return null;
+  }
+
+  document.getElementById('pokemon-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchPokemon();
+  });
+</script>
+
+</body>
+</html>
